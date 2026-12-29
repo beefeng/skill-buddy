@@ -24,6 +24,7 @@ const { t } = useI18n()
 const { projectRoots } = useSettings()
 const {
   servers,
+  allPlatforms,
   platforms,
   scanErrors,
   filteredServers,
@@ -279,7 +280,7 @@ async function executePlan(): Promise<void> {
       <McpServerDetail
         v-if="selectedServer"
         :server="selectedServer"
-        :platforms="platforms"
+        :platforms="allPlatforms"
         :busy="planning || applying || settingSecret"
         @sync="openSync"
         @remove="planRemove"

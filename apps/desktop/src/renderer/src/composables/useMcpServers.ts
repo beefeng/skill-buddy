@@ -8,7 +8,7 @@ import type {
   McpTarget,
 } from '@skillbuddy/core'
 import { i18n } from '@/i18n'
-import { useSettings } from './useSettings.js'
+import { isPlatformEnabled, useSettings } from './useSettings.js'
 
 const scanResult = shallowRef<McpScanResult>({
   servers: [],
@@ -26,6 +26,12 @@ const search = shallowRef('')
 const currentPlan = shallowRef<McpOperationPlanView | null>(null)
 let refreshPromise: Promise<void> | null = null
 let refreshQueued = false
+
+const allPlatforms = computed(() => scanResult.value.platforms)
+/** 禁用平台不参与目标选择，但仍保留在扫描结果里供详情查询能力。 */
+const platforms = computed(() =>
+  scanResult.value.platforms.filter((platform) => isPlatformEnabled(platform.agent)),
+)
 
 function cloneForIpc<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -233,7 +239,8 @@ export function useMcpServers() {
   return {
     scanResult: readonly(scanResult),
     servers: computed(() => scanResult.value.servers),
-    platforms: computed(() => scanResult.value.platforms),
+    allPlatforms,
+    platforms,
     scanErrors: computed(() => scanResult.value.errors),
     filteredServers,
     loading: readonly(loading),

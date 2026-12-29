@@ -6,6 +6,7 @@ import type { AggregatedSkill } from '@skillbuddy/core'
 import PlatformIcon from '@/components/PlatformIcon.vue'
 import SkillTreeBranch from '@/components/skills/SkillTreeBranch.vue'
 import { useSkillTreeExpansion } from '@/composables/useSkillTreeExpansion'
+import { useSettings } from '@/composables/useSettings'
 import { agentLabel } from '@/lib/agents'
 import {
   buildSkillAgentTree,
@@ -33,6 +34,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { isPlatformEnabled } = useSettings()
 const labels = computed<SkillTreeLabels>(() => ({
   agent: agentLabel,
   project: (root) => t('skillTree.project', { root: pathBasename(root) }),
@@ -49,6 +51,7 @@ const tree = computed(() =>
     platformId: props.currentPlatform,
     projectFilter: props.projectFilter,
     ownershipFilter: props.ownershipFilter,
+    includeAgent: isPlatformEnabled,
     labels: labels.value,
   }),
 )

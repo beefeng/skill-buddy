@@ -1301,6 +1301,7 @@ export default {
     detected: 'detected',
     notDetected: 'not detected',
     removeNote: 'Remove (fully applies after restart)',
+    platformEnableLabel: 'Enable {name}',
   },
   browser: {
     back: 'Back',

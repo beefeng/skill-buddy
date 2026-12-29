@@ -1295,6 +1295,7 @@ export default {
     detected: '已检测到',
     notDetected: '未检测到',
     removeNote: '移除（重启后完全生效）',
+    platformEnableLabel: '启用 {name}',
   },
   browser: {
     back: '返回',

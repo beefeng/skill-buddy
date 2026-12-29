@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 
 import { useI18n } from 'vue-i18n'
 import type { AggregatedSkill, FoundSkill, PlatformStatus } from '@skillbuddy/core'
 import type { AiConversationEvent } from '#shared/ipc'
+import { isPlatformEnabled } from '@/composables/useSettings'
 
 export interface ChatMessage {
   id: string
@@ -191,7 +192,7 @@ export function useSkillCreationConversation(options: UseSkillCreationConversati
   onMounted(async () => {
     window.skillsManager.onAiConversationEvent(handleConversationEvent)
     try {
-      const agents = await window.skillsManager.aiConversationAgents()
+      const agents = (await window.skillsManager.aiConversationAgents()).filter(isPlatformEnabled)
       if (disposed) return
       availableAgents.value = agents
       const previous = localStorage.getItem('skillbuddy:new-skill-agent')

@@ -212,6 +212,7 @@ export function useSettingsPageSections(options: UseSettingsPageSectionsOptions)
     settings.customPlatforms.value = settings.customPlatforms.value.filter(
       (platform) => platform.id !== id,
     )
+    settings.setPlatformEnabled(id, true)
     await refresh()
   }
 
