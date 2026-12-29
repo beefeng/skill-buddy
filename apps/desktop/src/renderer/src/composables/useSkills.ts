@@ -3,7 +3,7 @@ import type { AggregatedSkill, PlatformStatus, Skill, SkillParseWarning } from '
 import type { InstallTarget, TargetResult } from '#shared/ipc'
 import { i18n } from '../i18n'
 import { matchesSkillInstallation } from '../lib/skill-installations'
-import { useSettings } from './useSettings'
+import { isPlatformEnabled, useSettings } from './useSettings'
 import { confirmDialog } from '@/composables/useConfirm'
 
 const skills = shallowRef<AggregatedSkill[]>([])
@@ -25,7 +25,12 @@ const groupFilter = ref<string | null>(null)
 /** null = all; managed = editable installs; agent = read-only installs */
 const ownershipFilter = ref<'managed' | 'agent' | null>(null)
 const sortBy = ref<'name' | 'recent'>('name')
-const { groups } = useSettings()
+const { groups, disabledPlatforms } = useSettings()
+
+/** 当前 Agent 被禁用时清除对应筛选，避免列表被不可见条件锁死。 */
+watch([platformFilter, disabledPlatforms], ([selected]) => {
+  if (selected && !isPlatformEnabled(selected)) platformFilter.value = null
+})
 
 watch(search, (value, _previous, onCleanup) => {
   const timer = setTimeout(() => {
@@ -126,13 +131,16 @@ const filtered = computed(() => {
     .map(({ skill }) => skill)
 })
 
-const detectedPlatforms = computed(() => platforms.value.filter((p) => p.detected))
+const detectedPlatforms = computed(() =>
+  platforms.value.filter((p) => p.detected && isPlatformEnabled(p.id)),
+)
 
 /** Count of skills per platform, for sidebar badges. */
 const countByPlatform = computed(() => {
   const counts = new Map<string, number>()
   for (const s of skills.value) {
     for (const agent of new Set(s.installations.map((i) => i.agent))) {
+      if (!isPlatformEnabled(agent)) continue
       counts.set(agent, (counts.get(agent) ?? 0) + 1)
     }
   }
@@ -176,10 +184,15 @@ const projectPlatformCounts = computed<Map<string, ProjectPlatformCount[]>>(() =
     }
   }
 
-  const platformOrder = new Map(platforms.value.map((platform, index) => [platform.id, index]))
+  const platformOrder = new Map(
+    platforms.value
+      .filter((platform) => isPlatformEnabled(platform.id))
+      .map((platform, index) => [platform.id, index]),
+  )
   return new Map<string, ProjectPlatformCount[]>(
     [...countsByProject].map(([projectRoot, counts]) => {
       const projectPlatforms = [...counts.entries()]
+        .filter(([id]) => isPlatformEnabled(id))
         .sort(
           ([a], [b]) =>
             (platformOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -

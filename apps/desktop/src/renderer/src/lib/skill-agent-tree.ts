@@ -71,6 +71,8 @@ export interface SkillTreeLabels {
 interface BuildSkillAgentTreeOptions extends SkillInstallationFilter {
   skills: AggregatedSkill[]
   labels: SkillTreeLabels
+  /** 仅保留满足条件的 Agent；用于隐藏已禁用的平台。 */
+  includeAgent?: (agentId: string) => boolean
 }
 
 interface ScopeIdentity {
@@ -123,8 +125,10 @@ export function buildSkillAgentTree(options: BuildSkillAgentTreeOptions): SkillT
   >()
 
   for (const skill of options.skills) {
-    const installations = skill.installations.filter((installation) =>
-      matchesSkillInstallation(installation, options),
+    const installations = skill.installations.filter(
+      (installation) =>
+        (!options.includeAgent || options.includeAgent(installation.agent)) &&
+        matchesSkillInstallation(installation, options),
     )
     for (const installation of installations) {
       const agentScopes = agents.get(installation.agent) ?? new Map()

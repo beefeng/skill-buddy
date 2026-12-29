@@ -8,6 +8,7 @@ import PlatformIcon from '@/components/PlatformIcon.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { Tooltip } from '@/components/ui/tooltip'
 import { openPlatformCleanup } from '@/composables/usePlatformCleanup'
 import {
@@ -21,6 +22,7 @@ import {
 const props = defineProps<{
   platforms: PlatformStatus[]
   customPlatforms: CustomPlatformInput[]
+  disabledPlatforms: string[]
   showForm: boolean
   candidates: PlatformCandidateRow[]
   discovering: boolean
@@ -35,11 +37,16 @@ const emit = defineEmits<{
   pick: []
   add: []
   remove: [id: string]
+  setEnabled: [id: string, enabled: boolean]
 }>()
 
 const { t } = useI18n()
 
 const selectedCount = computed(() => props.candidates.filter((row) => row.selected).length)
+
+function isEnabled(id: string): boolean {
+  return !props.disabledPlatforms.includes(id)
+}
 
 </script>
 
@@ -195,7 +202,12 @@ const selectedCount = computed(() => props.candidates.filter((row) => row.select
         :key="platform.id"
         class="flex items-center justify-between gap-2 px-5 py-3"
       >
-        <div class="flex min-w-0 items-center gap-2.5">
+        <div
+          :class="[
+            'flex min-w-0 items-center gap-2.5',
+            !isEnabled(platform.id) && 'opacity-60',
+          ]"
+        >
           <PlatformIcon
             :id="platform.id"
             :size="16"
@@ -218,7 +230,7 @@ const selectedCount = computed(() => props.candidates.filter((row) => row.select
             {{ platform.detected ? t('settings.detected') : t('settings.notDetected') }}
           </Badge>
         </div>
-        <div class="flex shrink-0 items-center gap-1">
+        <div class="flex shrink-0 items-center gap-2">
           <Tooltip
             v-if="platform.residualPaths.length > 0"
             :content="t('app.residueButton')"
@@ -244,6 +256,12 @@ const selectedCount = computed(() => props.candidates.filter((row) => row.select
           >
             <Trash2 class="size-3.5" />
           </Button>
+          <Switch
+            :model-value="isEnabled(platform.id)"
+            :title="t('settings.platformEnableLabel', { name: platform.displayName })"
+            :aria-label="t('settings.platformEnableLabel', { name: platform.displayName })"
+            @update:model-value="emit('setEnabled', platform.id, $event)"
+          />
         </div>
       </div>
     </div>

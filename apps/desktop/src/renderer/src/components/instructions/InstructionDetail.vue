@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Tooltip } from '@/components/ui/tooltip'
 import { VirtualSelect } from '@/components/ui/virtual-select'
+import { isPlatformEnabled } from '@/composables/useSettings'
 import { useSkills } from '@/composables/useSkills'
 
 const props = defineProps<{
@@ -44,17 +45,19 @@ const emit = defineEmits<{
   bridge: [sourcePath?: string]
 }>()
 
-const detectedProfiles = computed(() => props.profiles.filter((profile) =>
+const enabledProfiles = computed(() => props.profiles.filter((profile) =>
+  profile.platformId === null || isPlatformEnabled(profile.platformId)))
+const detectedProfiles = computed(() => enabledProfiles.value.filter((profile) =>
   detectedPlatforms.value.some((platform) => platform.id === profile.platformId)))
-/** 一个平台都没检测到时回退到全部 Surface，否则下拉为空、触发器空白且无法切换分析工具。 */
+/** 一个平台都没检测到时回退到全部已启用 Surface，否则下拉为空、触发器空白且无法切换分析工具。 */
 const profileOptions = computed(() =>
-  (detectedProfiles.value.length > 0 ? detectedProfiles.value : props.profiles)
+  (detectedProfiles.value.length > 0 ? detectedProfiles.value : enabledProfiles.value)
     .map((profile) => ({
       value: `${profile.key.vendorId}/${profile.key.productId}/${profile.key.surfaceId}`,
       label: profile.displayName,
       iconId: profile.platformId ?? undefined,
     })))
-const selectedProfile = computed(() => props.profiles.find((profile) =>
+const selectedProfile = computed(() => enabledProfiles.value.find((profile) =>
   `${profile.key.vendorId}/${profile.key.productId}/${profile.key.surfaceId}` === props.surfaceKey,
 ) ?? null)
 const targetOptions = computed(() => props.targetDirectories.map((value) => ({
@@ -72,6 +75,7 @@ const bindingTools = computed(() => {
     const profile = props.profiles.find((item) =>
       `${item.key.vendorId}/${item.key.productId}/${item.key.surfaceId}` === key,
     )
+    if (profile?.platformId && !isPlatformEnabled(profile.platformId)) return []
     return [{
       key,
       label: profile?.displayName ?? key,

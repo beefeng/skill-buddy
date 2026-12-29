@@ -107,4 +107,21 @@ describe('skill agent tree', () => {
       'agent:cursor',
     ])
   })
+
+  it('omits disabled agents from roots and project branches', () => {
+    const roots = buildSkillAgentTree({
+      skills: [skill()],
+      labels,
+      includeAgent: (id) => id !== 'cursor',
+    })
+    expect(roots.map((root) => root.key)).toEqual(['agent:codex'])
+
+    const projectRoots = buildSkillAgentTree({
+      skills: [skill()],
+      labels,
+      projectFilter: '/workspace/one',
+      includeAgent: (id) => id !== 'cursor',
+    })
+    expect(projectRoots[0]?.branches.map((branch) => branch.key)).toEqual(['agent:codex'])
+  })
 })

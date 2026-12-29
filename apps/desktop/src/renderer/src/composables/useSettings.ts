@@ -2,6 +2,10 @@ import { ref, shallowRef, watch } from 'vue'
 import type { CustomPlatformInput, LinkOpenMode, TeamLibraryConfig } from '#shared/ipc'
 import { detectLocale, i18n, type Locale } from '../i18n'
 import type { MarketSkillSource } from '../lib/market'
+import {
+  isPlatformEnabled as isPlatformEnabledInList,
+  togglePlatformEnabled,
+} from '../lib/platform-enabled'
 import { applyAppearance, syncWindowChromeTheme } from './useAppearance'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
@@ -17,6 +21,13 @@ function load<T>(key: string, fallback: T): T {
 
 const projectRoots = ref<string[]>(load('skm.projectRoots', []))
 const customPlatforms = ref<CustomPlatformInput[]>(load('skm.customPlatforms', []))
+/** 被用户隐藏的平台 id；未列出的平台默认启用。 */
+const storedDisabledPlatforms = load<unknown>('skm.disabledPlatforms', [])
+const disabledPlatforms = ref<string[]>(
+  Array.isArray(storedDisabledPlatforms)
+    ? storedDisabledPlatforms.filter((item): item is string => typeof item === 'string')
+    : [],
+)
 const theme = ref<ThemeMode>(load('skm.theme', 'system'))
 const language = ref<Locale>(load('skm.language', detectLocale()))
 /** GitHub Token（提高市场搜索限额），同样存系统钥匙串。 */
@@ -186,6 +197,11 @@ watch(projectRoots, (v) => localStorage.setItem('skm.projectRoots', JSON.stringi
 watch(customPlatforms, (v) => localStorage.setItem('skm.customPlatforms', JSON.stringify(v)), {
   deep: true,
 })
+watch(
+  disabledPlatforms,
+  (v) => localStorage.setItem('skm.disabledPlatforms', JSON.stringify(v)),
+  { deep: true },
+)
 watch(theme, (v) => {
   localStorage.setItem('skm.theme', JSON.stringify(v))
   applyTheme()
@@ -208,6 +224,16 @@ export function applyTheme(): void {
   void window.skillsManager?.setTheme(theme.value)
 }
 
+/** 判断平台是否启用；禁用集合为空或未包含该 id 时为启用。 */
+export function isPlatformEnabled(id: string): boolean {
+  return isPlatformEnabledInList(disabledPlatforms.value, id)
+}
+
+/** 更新单个平台的启用状态并持久化。 */
+export function setPlatformEnabled(id: string, enabled: boolean): void {
+  disabledPlatforms.value = togglePlatformEnabled(disabledPlatforms.value, id, enabled)
+}
+
 /** Push persisted custom platforms into the main-process registry. */
 export async function syncCustomPlatforms(): Promise<void> {
   if (customPlatforms.value.length > 0) {
@@ -221,6 +247,7 @@ export function useSettings() {
   return {
     projectRoots,
     customPlatforms,
+    disabledPlatforms,
     theme,
     language,
     githubToken,
@@ -243,5 +270,7 @@ export function useSettings() {
     launchHidden,
     desktopPreferencesReady,
     teamLibraries,
+    isPlatformEnabled,
+    setPlatformEnabled,
   }
 }

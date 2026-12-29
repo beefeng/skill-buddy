@@ -78,6 +78,7 @@ function showCategory(id: SettingsCategory): boolean {
 const {
   projectRoots,
   customPlatforms,
+  disabledPlatforms,
   theme,
   language,
   githubToken,
@@ -108,6 +109,7 @@ const {
   pickPlatformDirectory,
   addCustomPlatform,
   removeCustomPlatform,
+  setPlatformEnabled,
   teamLibraryRows,
   addTeamLibrary,
   removeTeamLibrary,
@@ -173,6 +175,7 @@ const {
             v-if="showCategory('platforms')"
             :platforms="visiblePlatforms"
             :custom-platforms="customPlatforms"
+            :disabled-platforms="disabledPlatforms"
             :show-form="showPlatformForm"
             :candidates="platformCandidates"
             :discovering="platformDiscovering"
@@ -184,6 +187,7 @@ const {
             @pick="pickPlatformDirectory"
             @add="addCustomPlatform"
             @remove="removeCustomPlatform"
+            @set-enabled="setPlatformEnabled"
           />
 
           <SettingsNetworkSection
